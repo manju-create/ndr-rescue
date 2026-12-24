@@ -4,7 +4,7 @@ import { render } from '../agent/templates.js';
 import { sendIntent } from './writeback.js';
 import { saveNdr } from './ndr.js';
 import { addEvent } from './timeline.js';
-import { clientFor, startConversation } from './conversations.js';
+import { clientFor, outreachRoom, startConversation } from './conversations.js';
 import { decrypt, tenantOf } from '../security.js';
 import { log } from '../logger.js';
 
@@ -56,8 +56,10 @@ export async function syncNdrs(apiKey) {
 
 export async function startOutreach(apiKey, max = Number(process.env.OUTREACH_PER_CYCLE || 5)) {
   const tenant = tenantOf(apiKey);
+  const count = Math.min(max, await outreachRoom(tenant));
+  if (!count) return 0; // careful: limit(0) would mean "no limit"
   const contacted = await Conversation.distinct('ndrId', { tenant });
-  const due = await Ndr.find({ tenant, ndrId: { $nin: contacted } }).sort({ attemptedAt: -1 }).limit(max).lean();
+  const due = await Ndr.find({ tenant, ndrId: { $nin: contacted } }).sort({ attemptedAt: -1 }).limit(count).lean();
   for (const ndr of due) {
     await startConversation({ apiKey, awb: ndr.awb }).catch((err) => log.warn('outreach failed', { awb: ndr.awb, error: err.message }));
   }

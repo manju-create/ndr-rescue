@@ -58,6 +58,8 @@ POST /api/eval/conversations/{id}/messages   {"text"}              -> {"messages
 
 **Rate limit per key.** 28 calls in any 60 seconds (2 spare), chat ahead of background polling, `Retry-After` honoured.
 
+**Starting chats.** With `AUTO_OUTREACH=true`, each poll (and each webhook call) opens chats for new NDRs, newest failure first, `OUTREACH_PER_CYCLE` at a time. `OUTREACH_LIMIT` stops the demo deployment at 20 chats in total.
+
 **Polling is the source of truth.** The webhook drops events. Only the AWB is taken from a webhook call; the event is re-read from the TMS.
 
 **When the model is not called.** STOP, plain yes/no and anything that looks like an address are handled in code. If the call errors, times out (6s, one retry) or returns something unexpected, the keyword rules take over and the timeline records `rules-fallback`.

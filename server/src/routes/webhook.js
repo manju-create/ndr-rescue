@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { startConversation, clientFor } from '../services/conversations.js';
+import { startConversation, clientFor, outreachRoom } from '../services/conversations.js';
 import { saveNdr } from '../services/ndr.js';
 import { Conversation } from '../models/index.js';
 import { sha, tenantOf } from '../security.js';
@@ -24,7 +24,7 @@ webhookRoutes.post('/tms/:secret', route(async (req, res) => {
     if (!raw) return;
     await saveNdr(tenant, raw);
     const known = await Conversation.exists({ tenant, ndrId: raw.ndr_id });
-    if (!known && process.env.AUTO_OUTREACH === 'true') await startConversation({ apiKey, awb });
+    if (!known && process.env.AUTO_OUTREACH === 'true' && (await outreachRoom(tenant))) await startConversation({ apiKey, awb });
   } catch (err) {
     log.warn('webhook handling failed', { awb, error: err.message });
   }

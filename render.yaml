@@ -14,6 +14,14 @@ services:
         value: production
       - key: ENABLE_EVAL_HOOKS
         value: "true"
+      # New NDRs get a chat on their own: 2 per 5-minute poll, 20 in total for the demo.
+      # Raise or remove OUTREACH_LIMIT for a real rollout.
+      - key: AUTO_OUTREACH
+        value: "true"
+      - key: OUTREACH_PER_CYCLE
+        value: "2"
+      - key: OUTREACH_LIMIT
+        value: "20"
       - key: APP_SECRET
         generateValue: true
       - key: MONGODB_URI

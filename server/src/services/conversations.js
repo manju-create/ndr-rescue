@@ -4,7 +4,7 @@ import { classify } from '../agent/classify/index.js';
 import { respond } from '../agent/engine.js';
 import { greeting, render, MULTILINGUAL_HINT } from '../agent/templates.js';
 import { writeToTms } from './writeback.js';
-import { addEvent } from './timeline.js';
+import { addDeliveryFailed, addEvent } from './timeline.js';
 import { decrypt, encrypt, newToken, sha, tenantOf } from '../security.js';
 import { saveNdr } from './ndr.js';
 
@@ -30,6 +30,7 @@ export async function startConversation({ apiKey, awb }) {
   const raw = await client.getNdr(awb);
   if (!raw) throw new NotFound(`No NDR for AWB ${awb}`);
   const ndr = await saveNdr(tenant, raw);
+  await addDeliveryFailed(tenant, ndr);
 
   const phoneHash = sha(ndr.customer.phone);
   const shipment = await client.getShipment(awb).catch(() => null);
@@ -57,6 +58,13 @@ export async function startConversation({ apiKey, awb }) {
   await conv.save();
   await addEvent(tenant, awb, 'CONVERSATION_STARTED', ndr.reasonCode, 'bot');
   return { conv, messages: await sent(conv, [text]) };
+}
+
+// How many more chats may be started without a person asking. OUTREACH_LIMIT caps the
+// total for a demo deployment; leave it unset for no cap.
+export async function outreachRoom(tenant) {
+  const limit = Number(process.env.OUTREACH_LIMIT || Infinity);
+  return Math.max(0, limit - (await Conversation.countDocuments({ tenant })));
 }
 
 // Messages of one conversation are handled one at a time, in order.

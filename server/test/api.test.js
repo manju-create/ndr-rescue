@@ -89,6 +89,23 @@ test('ops needs the password; takeover silences the bot; phone is masked', async
   assert.ok(m.contacted >= 3 && m.rescued === 1);
 });
 
+test('the timeline starts with the failed delivery, listed once', async () => {
+  await start('AWB5');
+  await start('AWB5');
+  const events = await models.Event.find({ awb: 'AWB5' }).sort({ createdAt: 1, _id: 1 });
+  assert.equal(events[0].type, 'DELIVERY_FAILED');
+  assert.equal(events.filter((e) => e.type === 'DELIVERY_FAILED').length, 1);
+});
+
+test('new NDRs get a chat automatically, up to the limit', async () => {
+  await jobs.syncNdrs('key-auto');
+  process.env.OUTREACH_LIMIT = '3';
+  assert.equal(await jobs.startOutreach('key-auto', 2), 2);
+  assert.equal(await jobs.startOutreach('key-auto', 2), 1);
+  assert.equal(await jobs.startOutreach('key-auto', 2), 0);
+  delete process.env.OUTREACH_LIMIT;
+});
+
 test('unknown AWB and missing fields are rejected', async () => {
   assert.equal((await post('/api/eval/conversations', { awb: 'NOPE', tms_api_key: 'key-A' })).status, 404);
   assert.equal((await post('/api/eval/conversations', {})).status, 400);

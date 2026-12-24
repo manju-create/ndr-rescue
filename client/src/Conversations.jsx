@@ -7,19 +7,20 @@ const REASONS = ['CUSTOMER_NOT_REACHABLE', 'ADDRESS_ISSUE', 'FUTURE_DELIVERY_REQ
 const LANGUAGES = ['en', 'hinglish', 'hi', 'ta'];
 const nice = (s) => (s ? s.replaceAll('_', ' ').toLowerCase() : '—');
 
-function Select({ label, value, options, onChange }) {
+function Select({ label, value, options, onChange, format = nice }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
       <option value="">{label}: all</option>
-      {options.map((o) => <option key={o} value={o}>{nice(o)}</option>)}
+      {options.map((o) => <option key={o} value={o}>{format(o)}</option>)}
     </select>
   );
 }
 
 export default function Conversations({ call, selected, onSelect }) {
-  const [filters, setFilters] = useState({ status: '', reasonCode: '', language: '', awb: '' });
+  const [filters, setFilters] = useState({ status: '', brand: '', reasonCode: '', language: '', awb: '' });
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
   const { data: list, error } = usePolling(() => call(`/conversations?${query}`), 5000, [query]);
+  const { data: brands } = usePolling(() => call('/brands'), 60000, []);
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
 
   return (
@@ -27,6 +28,7 @@ export default function Conversations({ call, selected, onSelect }) {
       <section className="list">
         <div className="filters">
           <Select label="Status" value={filters.status} options={STATUSES} onChange={set('status')} />
+          <Select label="Brand" value={filters.brand} options={brands?.map((b) => b.name) ?? []} onChange={set('brand')} format={(name) => name} />
           <Select label="Reason" value={filters.reasonCode} options={REASONS} onChange={set('reasonCode')} />
           <Select label="Language" value={filters.language} options={LANGUAGES} onChange={set('language')} />
           <input placeholder="Search AWB" value={filters.awb} onChange={(e) => set('awb')(e.target.value)} />
