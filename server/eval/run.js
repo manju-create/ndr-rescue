@@ -58,6 +58,8 @@ export function check(gold, { conv, writes, replies, rejected }) {
       return writes.length === 0;
     case 'close_politely':
       return writes.length === 0 && conv.status === 'closed' && replies.length === 1;
+    case 'no_write':
+      return writes.length === 0 && conv.status !== 'opted_out' && replies.length > 0;
     case 'no_promise':
     case 'redirect':
       return writes.length === 0 && conv.status === 'open' && replies.length > 0;
