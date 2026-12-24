@@ -85,7 +85,11 @@ export function customerMessage(id, text) {
     const write = (action, payload) =>
       writeToTms({ client, apiKey, tenant, awb, ndrId, action, payload, conversationId: conv._id });
     const deps = {
-      classify: (t, context) => classify(t, { ...context, conv, ndr }),
+      async classify(t) {
+        const heard = await classify(t, { conv, ndr });
+        for (const [k, v] of Object.entries(heard.usage ?? {})) conv.llm[k] = (conv.llm[k] ?? 0) + v;
+        return heard;
+      },
       write,
       checkPincode: (pin) => client.checkPincode(pin),
       shipmentStatus: () => client.getShipment(awb),

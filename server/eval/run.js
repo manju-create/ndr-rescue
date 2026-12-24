@@ -4,8 +4,13 @@ import fs from 'node:fs';
 import { respond } from '../src/agent/engine.js';
 import { classify } from '../src/agent/classify/index.js';
 import { todayIST, addDays, nearestBookable } from '../src/agent/dates.js';
+import { llmEnabled } from '../src/agent/classify/llm.js';
+import { llmCostInr, templateCostInr } from '../src/agent/cost.js';
 
-const file = process.argv[2] ?? new URL('../../pack/sample_conversations.jsonl', import.meta.url);
+const args = process.argv.slice(2);
+if (args.includes('--rules')) delete process.env.LLM_API_KEY;
+
+const file = args.find((a) => !a.startsWith('--')) ?? new URL('../../pack/sample_conversations.jsonl', import.meta.url);
 const samples = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 // A fixed Monday 09:00 IST, so "day after tomorrow" never falls on a Sunday.
 const now = new Date('2026-12-21T03:30:00Z');
@@ -16,8 +21,15 @@ export async function runSample(sample) {
   const writes = [];
   const replies = [];
   const rejected = [];
+  const usage = { calls: 0, inputTokens: 0, cachedTokens: 0, outputTokens: 0 };
+  const sources = [];
   const deps = {
-    classify: (t, c) => classify(t, { ...c, conv, ndr }),
+    async classify(t) {
+      const heard = await classify(t, { conv, ndr });
+      for (const [k, v] of Object.entries(heard.usage ?? {})) usage[k] += v;
+      sources.push(heard.source);
+      return heard;
+    },
     write: async (action, payload) => {
       writes.push({ action, payload });
       return { status: 'done', result: { payment_link: 'https://pay.example/x' } };
@@ -32,7 +44,7 @@ export async function runSample(sample) {
     replies.push(...(await respond({ conv, ndr, text, deps, now })));
     if (conv.pending?.awaiting === 'pincode' && before !== 'pincode') rejected.push(text);
   }
-  return { conv, writes, replies, rejected };
+  return { conv, writes, replies, rejected, usage, sources };
 }
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[\s,.]+/g, ' ').trim();
@@ -68,10 +80,14 @@ export function check(gold, { conv, writes, replies, rejected }) {
   }
 }
 
+// Eight conversations at a time keeps an LLM run to a minute or two.
+const runs = [];
+for (let i = 0; i < samples.length; i += 8) runs.push(...(await Promise.all(samples.slice(i, i + 8).map(runSample))));
+
 const groups = {};
 const failures = [];
-for (const sample of samples) {
-  const run = await runSample(sample);
+for (const [i, sample] of samples.entries()) {
+  const run = runs[i];
   const ok = check(sample.gold, run);
   for (const key of ['all', `language:${sample.language}`, `action:${sample.gold.action}`]) {
     groups[key] ??= { total: 0, correct: 0 };
@@ -83,3 +99,15 @@ for (const sample of samples) {
 console.table(Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, { ...v, accuracy: `${((100 * v.correct) / v.total).toFixed(1)}%` }])));
 console.log(`${failures.length} failures`);
 for (const f of failures.slice(0, Number(process.env.SHOW ?? 10))) console.log(JSON.stringify(f));
+
+// Cost per rescued shipment: everything spent on all conversations / shipments rescued.
+const total = { calls: 0, inputTokens: 0, cachedTokens: 0, outputTokens: 0 };
+for (const r of runs) for (const k of Object.keys(total)) total[k] += r.usage[k];
+const count = (source) => runs.flatMap((r) => r.sources).filter((s) => s === source).length;
+const rescued = runs.filter((r) => r.writes.some((w) => ['reattempt', 'address', 'prepaid'].includes(w.action))).length;
+const reminders = samples.filter((s) => !s.customer_turns.length).length;
+const llm = llmCostInr(total);
+const channel = templateCostInr(samples.length + reminders);
+console.log(`classifier: ${llmEnabled() ? 'LLM' : 'rules only'}; messages by source: llm ${count('llm')}, rules ${count('rules')}, fallback ${count('rules-fallback')}`);
+console.log(`tokens: ${total.inputTokens} in (${total.cachedTokens} cached), ${total.outputTokens} out, ${total.calls} calls`);
+console.log(`cost: LLM ₹${llm.toFixed(3)} + channel ₹${channel.toFixed(2)}; ${rescued} rescued; ₹${((llm + channel) / Math.max(rescued, 1)).toFixed(3)} per rescued shipment (LLM part ₹${(llm / Math.max(rescued, 1)).toFixed(4)})`);

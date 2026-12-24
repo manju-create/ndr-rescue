@@ -12,11 +12,13 @@ export async function respond({ conv, ndr, brand, text, deps, now = new Date() }
   if (conv.takenOver || conv.status === 'opted_out') return [];
 
   const allowed = brand?.languages?.length ? brand.languages : null;
-  const detected = detectLanguage(text);
-  if (detected && (!allowed || allowed.includes(detected))) conv.language = detected;
-
   const heard = await deps.classify(text, { stage: conv.stage });
   const { intent } = heard;
+  // The script decides Hindi and Tamil. For Latin letters the LLM can tell
+  // English from Hinglish or romanised Tamil better than a word list.
+  let detected = detectLanguage(text);
+  if (detected !== 'hi' && detected !== 'ta' && heard.language) detected = heard.language === 'hi' ? 'hinglish' : heard.language;
+  if (detected && (!allowed || allowed.includes(detected))) conv.language = detected;
   await deps.note('INTENT', `${intent} (${heard.source ?? 'rules'})`);
 
   const say = (key, vars) => [render(key, conv.language, vars)];

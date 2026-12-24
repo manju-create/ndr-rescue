@@ -1,8 +1,7 @@
 import { Conversation, Ndr, Message } from '../models/index.js';
+import { llmCostInr, templateCostInr } from '../agent/cost.js';
 
 const RESCUE = ['reattempt', 'address', 'prepaid'];
-// Price assumptions, set in env so finance can change them.
-const price = (name, fallback) => Number(process.env[name] ?? fallback);
 
 export async function metrics(filter = {}) {
   const convs = await Conversation.find(filter).lean();
@@ -14,12 +13,10 @@ export async function metrics(filter = {}) {
     .sort((a, b) => a - b);
   const median = times.length ? (times[Math.floor((times.length - 1) / 2)] + times[Math.ceil((times.length - 1) / 2)]) / 2 : null;
 
-  const tokens = convs.reduce((s, c) => ({ in: s.in + (c.llm?.inputTokens ?? 0), out: s.out + (c.llm?.outputTokens ?? 0) }), { in: 0, out: 0 });
-  const llmCost = (tokens.in * price('LLM_INR_PER_M_INPUT', 0) + tokens.out * price('LLM_INR_PER_M_OUTPUT', 0)) / 1e6;
+  const llmCost = convs.reduce((sum, c) => sum + llmCostInr(c.llm ?? {}), 0);
   const botMessages = await Message.countDocuments({ conversationId: { $in: contacted.map((c) => c._id) }, from: 'bot' });
-  // WhatsApp charges for business-initiated templates (first message, reminder), not for replies.
   const templates = contacted.length + contacted.filter((c) => c.reminderSentAt).length;
-  const channelCost = templates * price('WHATSAPP_INR_PER_TEMPLATE', 0.12);
+  const channelCost = templateCostInr(templates);
   const count = (fn) => contacted.filter(fn).length;
   const pct = (n) => (contacted.length ? Math.round((1000 * n) / contacted.length) / 10 : 0);
 
