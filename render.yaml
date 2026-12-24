@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: ndr-rescue
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: cd client && npm ci --include=dev && npm run build && cd ../server && npm ci --omit=dev
+    startCommand: cd server && node src/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NODE_ENV
+        value: production
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: APP_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: TMS_API_KEY
+        sync: false
+      - key: OPS_PASSWORD
+        sync: false
