@@ -1,0 +1,19 @@
+{
+  "name": "ndr-rescue-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=../.env src/index.js",
+    "dev": "node --env-file-if-exists=../.env --watch src/index.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "eval": "node --env-file-if-exists=../.env eval/run.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongoose": "^9.13.6"
+  }
+}
