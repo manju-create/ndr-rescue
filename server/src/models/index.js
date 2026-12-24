@@ -46,6 +46,7 @@ const conversationSchema = new Schema(
     firstReplyAt: Date,
     resolvedAt: Date,
     lastOutboundAt: Date,
+    lastCustomerAt: Date,
     reminderSentAt: Date,
     llm: { calls: { type: Number, default: 0 }, inputTokens: { type: Number, default: 0 }, outputTokens: { type: Number, default: 0 } },
   },

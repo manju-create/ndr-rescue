@@ -13,7 +13,7 @@ export async function saveNdr(tenant, raw) {
   const res = await Ndr.findOneAndUpdate(
     { tenant, ndrId: data.ndrId },
     { $set: data },
-    { upsert: true, new: true, lean: true },
+    { upsert: true, returnDocument: 'after', lean: true },
   );
   return res;
 }

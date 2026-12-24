@@ -78,6 +78,8 @@ export function customerMessage(id, text) {
 
     await Message.create({ conversationId: conv._id, from: 'customer', text });
     conv.firstReplyAt ??= new Date();
+    conv.lastCustomerAt = new Date();
+    conv.reminderSentAt = undefined; // a new silence gets its own reminder
     await addEvent(tenant, awb, 'CUSTOMER_REPLIED', '', 'customer');
 
     const write = (action, payload) =>
