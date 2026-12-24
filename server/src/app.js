@@ -24,7 +24,8 @@ export function createApp() {
   const dist = fileURLToPath(new URL('../../client/dist', import.meta.url));
   if (fs.existsSync(dist)) {
     app.use(express.static(dist));
-    app.get('*', (req, res) => res.sendFile(`${dist}/index.html`));
+    // Any other path (e.g. /chat/:token) is handled by React.
+    app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(`${dist}/index.html`) : next()));
   }
   app.use(errorHandler);
   return app;
