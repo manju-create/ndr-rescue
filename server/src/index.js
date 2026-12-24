@@ -7,7 +7,7 @@ import { log } from './logger.js';
 
 if (process.env.NODE_ENV === 'production' && !process.env.APP_SECRET) throw new Error('APP_SECRET must be set in production');
 
-await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ndr_rescue');
+await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017', { dbName: process.env.MONGODB_DB || 'ndr_rescue' });
 await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
 
 const port = process.env.PORT || 4000;

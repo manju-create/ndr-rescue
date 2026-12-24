@@ -22,3 +22,5 @@ services:
         sync: false
       - key: OPS_PASSWORD
         sync: false
+      - key: LLM_API_KEY
+        sync: false

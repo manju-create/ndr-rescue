@@ -10,6 +10,7 @@ Discovery note: [docs/discovery.md](docs/discovery.md)
 flowchart LR
   TMS[(TMS)] -- poll + webhook --> Intake[NDR intake, de-dup by ndr_id]
   Intake --> Agent[Conversation engine]
+  Agent -- masked text --> LLM[DeepSeek: labels intent]
   Chat[Customer web chat] <--> Agent
   Agent --> WB[Write-back with idempotency keys]
   WB --> TMS
@@ -49,7 +50,7 @@ POST /api/eval/conversations/{id}/messages   {"text"}              -> {"messages
 
 ## Decisions
 
-**The classifier only reports what the customer meant; code decides what to do.** `engine.js` is a small state machine. Every write needs an explicit yes (opt-out and a repeated "I never ordered this" are the exceptions).
+**The model only reports what the customer meant; code decides what to do.** DeepSeek (`deepseek-flash`, thinking off) returns a label such as `reschedule` with a day and slot. `engine.js`, a small state machine, acts on it. Every write needs an explicit yes (opt-out and a repeated "I never ordered this" are the exceptions).
 
 **Replies are templates.** No generated text reaches a customer, so there is nothing to talk into a discount. A test checks every template.
 
@@ -59,30 +60,50 @@ POST /api/eval/conversations/{id}/messages   {"text"}              -> {"messages
 
 **Polling is the source of truth.** The webhook drops events. Only the AWB is taken from a webhook call; the event is re-read from the TMS.
 
-**Personal data.** Address messages are parsed in code. Logs pass through a mask. The console shows masked phone numbers. TMS keys are stored encrypted.
+**When the model is not called.** STOP, plain yes/no and anything that looks like an address are handled in code. If the call errors, times out (6s, one retry) or returns something unexpected, the keyword rules take over and the timeline records `rules-fallback`.
+
+**Personal data.** Address messages are never sent to the model. Other text is masked first: the customer's name and known address from the NDR, phone numbers in any script, pincodes, emails, UPI ids and "my name is X". `test/pii.test.js` captures the real request bodies and searches them. Limit: a third person's name with no introduction, or an address with no digit, comma or address word, can get through. Logs pass through the same mask. The console shows masked phone numbers. TMS keys are stored encrypted.
 
 ## Accuracy and cost
 
-`npm run eval` replays the 300 sample conversations through the real engine and scores the writes and final state against the gold outcomes.
+`npm run eval [file]` replays conversations through the real engine and scores the TMS writes and final state. Add `-- --rules` to score without the model.
 
-| Set | Rules classifier |
+**Sealed set** (`server/eval/test.jsonl`, 80 conversations, 20 per language), committed before the prompt was written and scored once before any change:
+
+| | Rules only | With DeepSeek |
+|---|---|---|
+| **First run (the honest number)** | 29 / 80 (36%) | **73 / 80 (91%)** |
+| After fixing the 7 misses (no longer unseen) | 35 / 80 (44%) | 80 / 80 |
+
+The 7 misses were in code, not the model: address lead-ins such as "please use this instead" left in the address line, and romanised Tamil "sari" not read as yes.
+
+**Tuning sets** (used to adjust prompt and rules, so these are not evidence of quality):
+
+| Set | Rules only | With DeepSeek |
+|---|---|---|
+| 300 samples from the pack | 300 / 300 | 300 / 300 |
+| 41 phrasings (`server/eval/heldout.jsonl`) | 31 / 41 | 40 or 41 / 41 (varies between runs) |
+
+The 300 samples repeat about 120 messages and the rules were written from them. The sealed set was written by the same author as the prompt (an AI assistant), so real customer messages will likely score lower than 91%.
+
+**Cost per rescued shipment** (all spend on all conversations / shipments rescued), on the 300 samples:
+
+| Part | ₹ per rescued shipment |
 |---|---|
-| 300 samples | 300 / 300 |
-| 41 new phrasings (`server/eval/heldout.jsonl`), first run | 28 / 41 (68%) |
-| Same 41, after fixing opt-out and address parsing | 31 / 41 (76%) |
+| DeepSeek | 0.01 |
+| WhatsApp templates (assumed ₹0.12 each) | 0.21 |
+| **Total** | **0.22** (bar: ₹10) |
 
-Read the first row with care: the samples repeat about 120 templated messages and the keyword rules were written after reading them. The held-out rows are the honest estimate for real customers, and the 76% is no longer fully held out. Misses in that set ask the customer to clarify or keep extra words in an address line, which the customer sees in the confirmation.
-
-Cost with the rules classifier is channel cost only: about ₹0.12 per conversation under the assumed WhatsApp template price (`WHATSAPP_INR_PER_TEMPLATE`), against a bar of ₹10 per rescued shipment. Verify the price before quoting it.
+On the sealed set the total is ₹0.26. Assumptions: DeepSeek peak price as of 24 Dec 2026 ($0.30 / $0.006 cached / $1.20 per million tokens in / cached / out), ₹90 per dollar, and the template price, which needs checking against Meta's current rate card. Hosting and desk time are not included. About 61% of sample conversations end in a rescue; a lower real rate raises the figure in proportion.
 
 ## Known limits
 - One server instance: rate limiter and per-shipment locks are in memory.
 - One shared desk password, no roles.
-- Keyword classifier is weak on phrasing it has not seen.
+- If DeepSeek is down, the keyword rules understand much less (44% on the sealed set); they mostly ask again rather than write something wrong.
 - The city is not changed when a new pincode belongs to another city.
 - No quiet hours.
 - Free hosting sleeps when idle, which pauses reminders and polling.
 - Console metrics combine all TMS tenants, including test runs.
 
 ## Use of AI tools
-Claude Code wrote the code, tests and documents from the client brief and my design constraints, and checked them against the live TMS sandbox. No AI model is called at runtime yet.
+Claude Code wrote the code, tests, evaluation sets and documents from the client brief and my design constraints, and checked them against the live TMS sandbox. At runtime, DeepSeek labels customer messages; it never writes a reply or chooses a write.

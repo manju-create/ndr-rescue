@@ -10,10 +10,10 @@ const LEAD_IN =
 // "Please use this instead:", "naya pata likho:" - words before a colon with no number in them.
 const COLON_LEAD = /^[^:\d,]{0,60}(?:address|use|send|deliver|pata|पता|முகவரி)[^:\d,]{0,30}:\s*/i;
 // A piece that only asks for the change: "address change karo", "पता बदलिए".
-const CHANGE_REQUEST = /\b(?:(?:address|pata)\s+(?:change|update|badal)\w*|(?:change|update)\s+(?:the\s+|my\s+)?address)\b|पता\s+बदल|முகவரி(?:யை)?\s+மாற்ற/i;
+const CHANGE_REQUEST = /\b(?:(?:address|pata)\s+(?:change|update|bada?l)\w*|(?:change|update)\s+(?:the\s+|my\s+)?address)\b|^(?:change|update|bada?l)\w*(?:\s+(?:karo|kardo|kar do|kijiye|karein))?$|^(?:पता\s+)?बदल\S*$|^(?:முகவரி(?:யை)?\s+)?மாற்ற\S*$|पता\s+बदल|முகவரி(?:யை)?\s+மாற்ற/i;
 const PIN_WORD = /(?:pin\s*code|pincode|pin|पिन\s*कोड|பின்\s*கோடு)\s*(?:is|hai|:|-)?\s*/gi;
 const LANDMARK_BEFORE = /(?:^|\s)(?:landmark\s*(?:is|hai|:|-)?|near(?:by)?|opp(?:osite|\.)?|behind|next to|beside)\s+(.+)$/i;
-const LANDMARK_AFTER = /^(.+?)\s*(?:ke\s+pa+s{1,2}|ke\s+saamne|ke\s+samne|ke\s+peeche|के\s+पास|के\s+सामने|के\s+पीछे|அருகில்|அருகே|பக்கத்தில்|எதிரில்)\s*$/i;
+const LANDMARK_AFTER = /^(.+?)\s*(?:ke\s+pa+s{1,2}|ke\s+saamne|ke\s+samne|ke\s+peeche|के\s+पास|के\s+सामने|के\s+पीछे|அருகில்|அருகே|பக்கத்தில்|எதிரில்|pakkath(?:ula|il)|arugil)\s*$/i;
 
 // 6 digits = a pincode. 4, 5 or 7 digits where a pincode is expected = a mistyped one.
 export function findPincode(text) {

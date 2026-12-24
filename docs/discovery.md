@@ -49,7 +49,7 @@ The console's "rescued" counts fixes written to the TMS: a leading indicator, no
 | TMS accepts writes after RTO or opt-out (seen in sandbox) | Status checked before writing; own opt-out list |
 | 30 requests a minute, about 4 per conversation | Chat goes ahead of polling; ask for a higher limit before scaling |
 | Message misread | No write without a yes; unclear cases are re-asked, then go to the desk |
-| Customer types personal data that reaches an AI provider | Addresses parsed in code; other text masked |
+| Personal data reaches the AI provider (DeepSeek) | Addresses never sent; names and numbers masked; legal to approve the provider |
 | Night-time or wrong-person messages | Agree quiet hours and consent basis before go-live (not built) |
 
 ## Open questions for Dellivery
