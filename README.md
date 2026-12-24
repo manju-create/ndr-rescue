@@ -2,7 +2,35 @@
 
 Reaches customers whose cash-on-delivery parcel failed, on a WhatsApp-style chat in English, Hinglish, Hindi or Tamil, fixes the problem and writes the result back to the transport system (TMS).
 
-Discovery note: [docs/discovery.md](docs/discovery.md)
+| | |
+|---|---|
+| Live app | not deployed yet |
+| Discovery note | [docs/discovery.md](docs/discovery.md) |
+| Architecture, data model, trade-offs | [ARCHITECTURE.md](ARCHITECTURE.md) |
+
+## Test login
+
+| Screen | How to get in |
+|---|---|
+| Ops console (`/`) | Password `dellivery-demo`. A demo login for sandbox data only; set it as `OPS_PASSWORD` on the deployment. |
+| Customer chat (`/chat/...`) | No login. Open a conversation in the console and click "Open customer chat". |
+
+## Feature status
+
+| Requirement | Status |
+|---|---|
+| M1 Discovery note | Done |
+| M2 TMS client: retries, rate limit, pagination, idempotent writes | Done |
+| M3 Conversation agent, 4 languages, reminder, refusal and abuse | Done |
+| M4 Write-back and per-shipment timeline | Done |
+| M5 Ops console: filters, conversation view, takeover, metrics | Done |
+| M6 PII masking, no promises, STOP opt-out | Done, with the masking limit noted below |
+| G1 Eval harness and cost per rescued shipment | Done |
+| G2 Per-brand tone, actions, languages | Done (tone changes the greeting only) |
+| Bonus: replies in Hindi and Tamil script | Built |
+| Bonus: pincode serviceability check | Built |
+| Bonus: outbound voice call | Not built |
+| Deployment | Not yet done |
 
 ## Architecture
 
@@ -31,12 +59,12 @@ flowchart LR
 Needs Node 20+ and MongoDB.
 
 ```bash
-cp .env.example .env          # fill TMS_API_KEY, OPS_PASSWORD, APP_SECRET
+cp .env.example .env          # fill TMS_API_KEY, OPS_PASSWORD, APP_SECRET, LLM_API_KEY
 cd client && npm ci && npm run build
 cd ../server && npm ci && npm start   # http://localhost:4000
 ```
 
-`npm test` (in `server/`) runs unit and end-to-end tests against a fake TMS that returns 500s, 429s, timeouts and lost responses. It needs MongoDB on `127.0.0.1:27017`.
+`npm test` (in `server/`) runs unit and end-to-end tests against a fake TMS that returns 500s, 429s, timeouts and lost responses. It needs MongoDB on `127.0.0.1:27017`. The 300-sample eval reads `pack/sample_conversations.jsonl`; the pilot pack is not committed, so put it in `pack/` first. `npm run eval eval/test.jsonl` runs without it.
 
 Deploy: [render.yaml](render.yaml) is a Render blueprint. Set `MONGODB_URI`, `TMS_API_KEY` and `OPS_PASSWORD` in the dashboard.
 
@@ -109,3 +137,13 @@ On the sealed set the total is ₹0.26. Assumptions: DeepSeek peak price as of 2
 
 ## Use of AI tools
 Claude Code wrote the code, tests, evaluation sets and documents from the client brief and my design constraints, and checked them against the live TMS sandbox. At runtime, DeepSeek labels customer messages; it never writes a reply or chooses a write.
+
+### AI usage log
+
+| Date | My direction | What the AI did | Problems found, and fixed |
+|---|---|---|---|
+| 24 Dec | Design constraints: stack, build order, rate limits, idempotency, PII and reply rules | TMS client with fake-TMS tests, write-back, agent with keyword rules, eval hooks | Keyword rules scored 68% on new phrasings; the sandbox accepts writes after RTO, so a status check was added |
+| 24 Dec | Build the console | Ops console and customer chat | Express 5 rejected the catch-all route; opening a chat blanked the page in current Chrome |
+| 24 Dec | Add DeepSeek with masking and fallback; write a sealed test set before changing prompts | Classifier, PII tests, 80-message sealed set | DeepSeek read "do not bother me" plus insults as opt-out; address lead-ins stayed in the address line |
+| 24 Dec | Publish with a noreply author email and no secrets | Rewrote author email, scanned history, created the repo | A test used a sample name and phone from the pack; replaced in history |
+| 24 Dec | Check the requirements and close gaps | Delivery-failed timeline entry, brand filter, capped automatic chats, these documents | |
