@@ -24,7 +24,7 @@ In the 2,000 sandbox NDRs (all COD): not reachable 38%, address problem 23%, wan
 | Reach time | Share of NDRs messaged within 30 minutes of the failed attempt | not met | 90% |
 | Cost per rescued shipment | (LLM + channel cost) / rescued | manual calling | ₹10 or less |
 
-**Guardrails (any breach pauses the rollout):** zero double-booked re-attempts, zero messages after STOP, zero phone numbers or addresses sent to a third-party AI, zero money promises.
+**Guardrails (a breach pauses the rollout):** no double booking, no message after STOP, no phone or address sent to a third-party AI, no money promises.
 
 **Proof:** hold back 20% of NDRs for the desk's current process and compare RTO rates. Without a control group, seasonality and courier changes would get the credit or the blame.
 
@@ -55,11 +55,7 @@ The console's "rescued" counts fixes written to the TMS: a leading indicator, no
 | Low reply rate | One reminder, then the desk; track by hour and language |
 
 ## Open questions for Dellivery
-1. Daily NDR volume for the pilot brands?
-2. How late can a re-attempt be booked before the parcel starts back?
-3. Can the TMS report delivery results, to measure re-attempt success?
-4. Who approves message wording per brand and language?
-5. May the bot change the city when a new pincode belongs elsewhere?
+Daily NDR volume for pilot brands? Latest time a re-attempt can be booked before the parcel starts back? Can the TMS report delivery results? Who approves wording per brand and language? May the bot change the city when a new pincode belongs elsewhere?
 
 ## Week 1 of a real rollout
 Measure, per language and reason: messages delivered, reply rate, share resolved without a person, re-attempts that actually delivered, wrong writes (read 50 transcripts a day), opt-outs and complaints, and TMS errors and rate-limit waits.
