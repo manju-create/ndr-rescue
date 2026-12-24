@@ -50,12 +50,10 @@ The console's "rescued" counts fixes written to the TMS: a leading indicator, no
 | 30 requests a minute, about 4 per conversation | Chat goes ahead of polling; ask for a higher limit before scaling |
 | Message misread | No write without a yes; unclear cases are re-asked, then go to the desk |
 | Customer types personal data that reaches an AI provider | Addresses parsed in code; other text masked |
-| "Not ordered" was a family member's order | One polite check, then respect the answer |
 | Night-time or wrong-person messages | Agree quiet hours and consent basis before go-live (not built) |
-| Low reply rate | One reminder, then the desk; track by hour and language |
 
 ## Open questions for Dellivery
 Daily NDR volume for pilot brands? Latest time a re-attempt can be booked before the parcel starts back? Can the TMS report delivery results? Who approves wording per brand and language? May the bot change the city when a new pincode belongs elsewhere?
 
 ## Week 1 of a real rollout
-Measure, per language and reason: messages delivered, reply rate, share resolved without a person, re-attempts that actually delivered, wrong writes (read 50 transcripts a day), opt-outs and complaints, and TMS errors and rate-limit waits.
+Per language and reason: reply rate (by hour too), share resolved without a person, re-attempts delivered, wrong writes (read 50 transcripts a day), opt-outs, complaints and TMS errors.
