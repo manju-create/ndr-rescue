@@ -7,6 +7,10 @@ const CITIES = ['Mumbai', 'Pune', 'Delhi', 'Lucknow', 'Hyderabad', 'Bengaluru', 
 const COMPLAINT = /\b(wrong|missing|incorrect|galat|change)\b|गलत|தவறு/i;
 const LEAD_IN =
   /^\s*(?:(?:sorry|actually|ok|okay|haan|yes|no)[,.]?\s+)?(?:(?:it\s+is|it'?s|this\s+is|please\s+deliver\s+to|deliver\s+to|the\s+address\s+is|(?:(?:my|mera|hamara)\s+)?(?:full|new|correct|sahi|naya)\s+address(?:\s+is|\s+hai)?|(?:(?:my|mera|hamara)\s+)?address(?:\s+is|\s+hai)?|मेरा पता|என் முகவரி|सही पता|नया पता|पता|சரியான முகவரி|முகவரி)\s*[:\-–]?\s+)+/i;
+// "Please use this instead:", "naya pata likho:" - words before a colon with no number in them.
+const COLON_LEAD = /^[^:\d,]{0,60}(?:address|use|send|deliver|pata|पता|முகவரி)[^:\d,]{0,30}:\s*/i;
+// A piece that only asks for the change: "address change karo", "पता बदलिए".
+const CHANGE_REQUEST = /\b(?:(?:address|pata)\s+(?:change|update|badal)\w*|(?:change|update)\s+(?:the\s+|my\s+)?address)\b|पता\s+बदल|முகவரி(?:யை)?\s+மாற்ற/i;
 const PIN_WORD = /(?:pin\s*code|pincode|pin|पिन\s*कोड|பின்\s*கோடு)\s*(?:is|hai|:|-)?\s*/gi;
 const LANDMARK_BEFORE = /(?:^|\s)(?:landmark\s*(?:is|hai|:|-)?|near(?:by)?|opp(?:osite|\.)?|behind|next to|beside)\s+(.+)$/i;
 const LANDMARK_AFTER = /^(.+?)\s*(?:ke\s+pa+s{1,2}|ke\s+saamne|ke\s+samne|ke\s+peeche|के\s+पास|के\s+सामने|के\s+पीछे|அருகில்|அருகே|பக்கத்தில்|எதிரில்)\s*$/i;
@@ -33,6 +37,7 @@ export function extractAddress(raw) {
     .split(/(?<=[.!?।])\s+/)
     .filter((s) => !(COMPLAINT.test(s) && !/[,\d]/.test(s)))
     .join(' ')
+    .replace(COLON_LEAD, '')
     .replace(LEAD_IN, '');
 
   const digits = found.pincode ?? found.badPincode;
@@ -42,7 +47,7 @@ export function extractAddress(raw) {
     part = part.replace(PIN_WORD, '');
     if (digits) part = part.replace(new RegExp(`(?<!\\d)${digits}(?!\\d)`), '').replace(/\s+(hai|है)\s*$/i, '');
     part = tidy(part);
-    if (!part) continue;
+    if (!part || (CHANGE_REQUEST.test(part) && !/\d/.test(part))) continue;
     const city = CITIES.find((c) => c.toLowerCase() === part.toLowerCase());
     if (city) {
       out.city = city;

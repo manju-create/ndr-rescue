@@ -51,7 +51,7 @@ const ADDRESS_WRONG = words(
 const WANTS = words(['i (?:do )?want', 'yes,? (?:please )?deliver', 'please deliver', 'deliver (?:it )?again', 'haan chahiye', 'chahiye', 'bhej do', 'send it'],
   ['(?<!नहीं )चाहिए', 'भेज दीजिए', 'வேண்டும்', 'அனுப்புங்கள்']);
 
-const YES = /^\s*(?:yes|yeah|yep|yup|y|ok(?:ay)?|sure|correct|right|confirm(?:ed)?|done|haa?n?|ha+|ji|sahi|theek|thik|bilkul|kar ?do|हाँ|हां|हा|जी|सही|ठीक|बिल्कुल|ஆம்|ஆமாம்|ஆமா|சரி|ஓகே|👍|✅|1)(?=$|[\s,.!।])/i;
+const YES = /^\s*(?:yes|yeah|yep|yup|y|ok(?:ay)?|sure|correct|right|confirm(?:ed)?|done|haa?n?|ha+|ji|sahi|theek|thik|bilkul|kar ?do|sari|seri|aama|हाँ|हां|हा|जी|सही|ठीक|बिल्कुल|ஆம்|ஆமாம்|ஆமா|சரி|ஓகே|👍|✅|1)(?=$|[\s,.!।])/i;
 const NO = /^\s*(?:no|nope|nah|n|wrong|not correct|nahi|nahin|nhi|galat|नहीं|गलत|இல்லை|தவறு|👎|2)(?=$|[\s,.!।])/i;
 
 const DAY_AFTER = words(['day after(?: tomorrow)?', 'parson?', 'overmorrow'], ['परसों', 'परसो', 'நாளை மறுநாள்', 'நாளன்னை', 'நாளை மறு நாள்']);

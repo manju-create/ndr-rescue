@@ -6,7 +6,7 @@ import { looksLikeAddress, maskPII } from '../mask.js';
 import { log } from '../../logger.js';
 
 const CONFIRM_WORDS = new Set(('yes yeah yep ok okay sure correct right confirm confirmed please pls thanks done haan han ha ji sahi hai theek thik '
-  + 'no nope nahi हाँ हां जी सही है ठीक बिल्कुल नहीं ஆம் ஆமா ஆமாம் சரி இல்லை 👍').split(' '));
+  + 'sari seri aama no nope nahi हाँ हां जी सही है ठीक बिल्कुल नहीं ஆம் ஆமா ஆமாம் சரி இல்லை 👍').split(' '));
 const isPlainReply = (text) => {
   const tokens = text.toLowerCase().split(/[\s,.!।]+/).filter(Boolean);
   return tokens.length > 0 && tokens.length <= 4 && tokens.every((t) => CONFIRM_WORDS.has(t));

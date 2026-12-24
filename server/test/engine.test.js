@@ -131,3 +131,11 @@ test('address lead-ins are stripped', () => {
   assert.equal(extractAddress('mera address hai 7/14 Shastri Nagar, mandir ke pass, 302016').line1, '7/14 Shastri Nagar');
   assert.equal(extractAddress('The address is wrong. It is Flat 2, A Road, 400001').line1, 'Flat 2, A Road');
 });
+
+test('words asking for the change are not part of the new address', () => {
+  for (const [message, line1] of [
+    ['Kindly deliver here instead: 4 Elm Court, MG Road, 400001', '4 Elm Court, MG Road'],
+    ['pata badlo, 17 Gokul Dham, 400001', '17 Gokul Dham'],
+    ['address update karo, 17 Gokul Dham, 400001', '17 Gokul Dham'],
+  ]) assert.equal(extractAddress(message).line1, line1);
+});
