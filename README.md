@@ -4,7 +4,7 @@ Reaches customers whose cash-on-delivery parcel failed, on a WhatsApp-style chat
 
 | | |
 |---|---|
-| Live app | not deployed yet |
+| Live app | https://ndr-rescue-6t4e.onrender.com (free plan: the first request after a quiet spell can take about a minute) |
 | Discovery note | [docs/discovery.md](docs/discovery.md) |
 | Architecture, data model, trade-offs | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -30,7 +30,7 @@ Reaches customers whose cash-on-delivery parcel failed, on a WhatsApp-style chat
 | Bonus: replies in Hindi and Tamil script | Built |
 | Bonus: pincode serviceability check | Built |
 | Bonus: outbound voice call | Not built |
-| Deployment | Not yet done |
+| Deployment | Live on Render |
 
 ## Architecture
 
@@ -66,7 +66,7 @@ cd ../server && npm ci && npm start   # http://localhost:4000
 
 `npm test` (in `server/`) runs unit and end-to-end tests against a fake TMS that returns 500s, 429s, timeouts and lost responses. It needs MongoDB on `127.0.0.1:27017`. The 300-sample eval reads `pack/sample_conversations.jsonl`; the pilot pack is not committed, so put it in `pack/` first. `npm run eval eval/test.jsonl` runs without it.
 
-Deploy: [render.yaml](render.yaml) is a Render blueprint. Set `MONGODB_URI`, `TMS_API_KEY` and `OPS_PASSWORD` in the dashboard.
+Deploy: [render.yaml](render.yaml) is a Render blueprint. Set `MONGODB_URI`, `TMS_API_KEY`, `LLM_API_KEY` and `OPS_PASSWORD` in the dashboard.
 
 ## Test hooks
 Enabled with `ENABLE_EVAL_HOOKS=true`.
@@ -147,3 +147,4 @@ Claude Code wrote the code, tests, evaluation sets and documents from the client
 | 24 Dec | Add DeepSeek with masking and fallback; write a sealed test set before changing prompts | Classifier, PII tests, 80-message sealed set | DeepSeek read "do not bother me" plus insults as opt-out; address lead-ins stayed in the address line |
 | 24 Dec | Publish with a noreply author email and no secrets | Rewrote author email, scanned history, created the repo | A test used a sample name and phone from the pack; replaced in history |
 | 24 Dec | Check the requirements and close gaps | Delivery-failed timeline entry, brand filter, capped automatic chats, these documents | |
+| 25 Dec | Deploy to Render and test the live site | Ran conversations through the live test hooks and confirmed the writes in the TMS sandbox | I created the Render service |
