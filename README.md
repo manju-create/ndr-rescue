@@ -4,7 +4,7 @@ Reaches customers whose cash-on-delivery parcel failed, on a WhatsApp-style chat
 
 | | |
 |---|---|
-| Live app | https://ndr-rescue-6t4e.onrender.com (free plan: the first request after a quiet spell can take about a minute) |
+| Live app | https://ndr-rescue-6t4e.onrender.com (free plan: if it has been asleep, the first request can take about a minute) |
 | Discovery note | [docs/discovery.md](docs/discovery.md) |
 | Architecture, data model, trade-offs | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -132,7 +132,7 @@ On the sealed set the total is ₹0.26. Assumptions: DeepSeek peak price as of 2
 - If DeepSeek is down, the keyword rules understand much less (44% on the sealed set); they mostly ask again rather than write something wrong.
 - The city is not changed when a new pincode belongs to another city.
 - No quiet hours.
-- Free hosting sleeps when idle, which pauses reminders and polling.
+- Free hosting sleeps when idle, which would pause reminders and polling. The server calls itself every 10 minutes to prevent that; after a crash or platform restart it may stay asleep until the next request.
 - Console metrics combine all TMS tenants, including test runs.
 
 ## Use of AI tools

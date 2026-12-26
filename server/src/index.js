@@ -22,3 +22,12 @@ if (publicUrl && process.env.TMS_API_KEY) {
     .then(() => log.info('webhook registered'))
     .catch((err) => log.warn('webhook registration failed', { error: err.message }));
 }
+
+// Render's free plan sleeps after 15 minutes without inbound traffic, which would also
+// pause polling and reminders. Calling our own public address counts as traffic.
+if (process.env.RENDER_EXTERNAL_URL) {
+  setInterval(() => {
+    fetch(`${process.env.RENDER_EXTERNAL_URL}/api/health`, { signal: AbortSignal.timeout(30_000) })
+      .catch((err) => log.warn('keep-awake call failed', { error: err.message }));
+  }, 10 * 60_000);
+}
