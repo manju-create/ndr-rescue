@@ -10,10 +10,16 @@ Reaches customers whose cash-on-delivery parcel failed, on a WhatsApp-style chat
 
 ## Test login
 
-| Screen | How to get in |
+**Ops console:** https://ndr-rescue-6t4e.onrender.com
+
+| Username | Password |
 |---|---|
-| Ops console (`/`) | Password `dellivery-demo`. A demo login for sandbox data only; set it as `OPS_PASSWORD` on the deployment. |
-| Customer chat (`/chat/...`) | No login. Open a conversation in the console and click "Open customer chat". |
+| not needed | `dellivery-demo` |
+
+1. Open the link and enter the password.
+2. To try the customer side, open any conversation and click **Open customer chat**. The chat needs no login.
+
+This is a demo password for sandbox data. To change it, set `OPS_PASSWORD` on the server.
 
 ## Feature status
 
